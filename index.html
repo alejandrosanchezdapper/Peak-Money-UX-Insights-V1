@@ -1,0 +1,1848 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Peak Money — Dashboard UX Audit · Forensic Report</title>
+<meta name="description" content="A heuristic evaluation of the Peak Money empty-state dashboard against Nielsen, Norman, Yablonski frameworks — cross-checked with Mixpanel funnel data." />
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,400;0,9..144,500;0,9..144,600;0,9..144,700;0,9..144,900;1,9..144,400&family=IBM+Plex+Sans:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+
+<style>
+  /* ============ DESIGN TOKENS ============ */
+  :root {
+    --bg: #0a0a0a;
+    --bg-elevated: #121212;
+    --bg-card: #181818;
+    --bg-callout: #1f1f1f;
+    --ink: #f5f1ea;
+    --ink-dim: #a8a39b;
+    --ink-faint: #6b6862;
+    --rule: #2a2826;
+    --rule-bright: #3a3835;
+
+    --accent: #d4ff3a;          /* peak's signature lime - used sparingly */
+    --critical: #ff4d3d;         /* severity 4 */
+    --warning: #ffa726;          /* severity 3 */
+    --minor: #ffe066;            /* severity 2 */
+    --good: #6dd472;             /* compliant findings */
+    --data: #8ab4ff;             /* mixpanel data callouts */
+
+    --font-display: 'Fraunces', Georgia, serif;
+    --font-body: 'IBM Plex Sans', system-ui, sans-serif;
+    --font-mono: 'JetBrains Mono', monospace;
+
+    --max-width: 1480px;
+    --gutter: clamp(16px, 4vw, 48px);
+  }
+
+  /* ============ RESET ============ */
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--font-body);
+    font-weight: 400;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    overflow-x: hidden;
+  }
+  img { max-width: 100%; display: block; }
+  a { color: var(--ink); text-decoration: none; }
+
+  /* ============ GRAIN OVERLAY ============ */
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/><feColorMatrix values='0 0 0 0 0.3 0 0 0 0 0.3 0 0 0 0 0.3 0 0 0 0.04 0'/></filter><rect width='200' height='200' filter='url(%23n)'/></svg>");
+    pointer-events: none;
+    z-index: 1000;
+    opacity: 0.5;
+    mix-blend-mode: overlay;
+  }
+
+  /* ============ TYPOGRAPHY ============ */
+  .display {
+    font-family: var(--font-display);
+    font-weight: 400;
+    line-height: 0.95;
+    letter-spacing: -0.02em;
+    font-variation-settings: "opsz" 144;
+  }
+  .mono {
+    font-family: var(--font-mono);
+    letter-spacing: -0.01em;
+  }
+  .eyebrow {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--ink-faint);
+    font-weight: 500;
+  }
+
+  /* ============ LAYOUT ============ */
+  .container {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 0 var(--gutter);
+  }
+
+  /* ============ HEADER / META BAR ============ */
+  .topbar {
+    border-bottom: 1px solid var(--rule);
+    padding: 16px 0;
+    position: sticky; top: 0;
+    background: rgba(10,10,10,0.85);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    z-index: 100;
+  }
+  .topbar-inner {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 24px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    display: flex; gap: 14px; align-items: center;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    letter-spacing: 0.05em;
+  }
+  .brand-dot {
+    width: 8px; height: 8px;
+    background: var(--accent);
+    border-radius: 50%;
+    box-shadow: 0 0 12px var(--accent);
+  }
+  .topbar-meta {
+    display: flex; gap: 28px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--ink-faint);
+    letter-spacing: 0.05em;
+  }
+  .topbar-meta span strong { color: var(--ink); font-weight: 500; }
+
+  /* ============ HERO ============ */
+  .hero {
+    padding: 120px 0 80px;
+    position: relative;
+  }
+  .hero-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 60px;
+  }
+  @media (min-width: 1024px) {
+    .hero-grid { grid-template-columns: 1.4fr 1fr; gap: 100px; align-items: end; }
+  }
+  .hero h1 {
+    font-size: clamp(56px, 11vw, 184px);
+    color: var(--ink);
+    margin-bottom: 24px;
+  }
+  .hero h1 em {
+    font-style: italic;
+    color: var(--accent);
+    font-variation-settings: "opsz" 144, "wght" 400;
+  }
+  .hero-sub {
+    font-size: clamp(18px, 1.6vw, 22px);
+    color: var(--ink-dim);
+    max-width: 580px;
+    line-height: 1.5;
+    margin-top: 32px;
+  }
+  .hero-sidebar {
+    border-left: 1px solid var(--rule);
+    padding-left: 32px;
+    align-self: end;
+  }
+  .stat-block { margin-bottom: 32px; }
+  .stat-block:last-child { margin-bottom: 0; }
+  .stat-block .label {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--ink-faint);
+    margin-bottom: 8px;
+  }
+  .stat-block .value {
+    font-family: var(--font-display);
+    font-size: 56px;
+    line-height: 1;
+    font-weight: 400;
+    color: var(--ink);
+    font-variation-settings: "opsz" 144;
+  }
+  .stat-block .value.critical { color: var(--critical); }
+  .stat-block .caption {
+    font-size: 13px;
+    color: var(--ink-dim);
+    margin-top: 8px;
+    max-width: 320px;
+  }
+
+  /* ============ VERDICT BANNER ============ */
+  .verdict {
+    border-top: 1px solid var(--rule);
+    border-bottom: 1px solid var(--rule);
+    padding: 48px 0;
+    margin: 60px 0 0;
+  }
+  .verdict-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 32px;
+  }
+  @media (min-width: 768px) {
+    .verdict-grid { grid-template-columns: repeat(4, 1fr); }
+  }
+  .verdict-item .label {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--ink-faint);
+    margin-bottom: 12px;
+  }
+  .verdict-item .val {
+    font-family: var(--font-display);
+    font-size: 42px;
+    line-height: 1;
+    font-variation-settings: "opsz" 144;
+    margin-bottom: 6px;
+  }
+  .verdict-item .val.fail { color: var(--critical); }
+  .verdict-item .val.warn { color: var(--warning); }
+  .verdict-item .val.ok { color: var(--good); }
+  .verdict-item .sub {
+    font-size: 12px;
+    color: var(--ink-dim);
+    line-height: 1.5;
+  }
+
+  /* ============ SECTION 0 - TABLE OF CONTENTS ============ */
+  .toc {
+    padding: 100px 0;
+    border-bottom: 1px solid var(--rule);
+  }
+  .toc h2 {
+    font-family: var(--font-display);
+    font-size: clamp(40px, 6vw, 80px);
+    line-height: 0.95;
+    margin-bottom: 60px;
+    font-variation-settings: "opsz" 144;
+  }
+  .toc-list {
+    display: grid;
+    grid-template-columns: 1fr;
+    border-top: 1px solid var(--rule);
+  }
+  @media (min-width: 768px) { .toc-list { grid-template-columns: 1fr 1fr; } }
+  .toc-item {
+    display: flex;
+    gap: 24px;
+    padding: 20px 0;
+    border-bottom: 1px solid var(--rule);
+    align-items: baseline;
+    transition: padding-left 0.25s ease, background 0.25s ease;
+  }
+  .toc-item:hover {
+    padding-left: 12px;
+    background: var(--bg-elevated);
+  }
+  .toc-num {
+    font-family: var(--font-mono);
+    color: var(--ink-faint);
+    font-size: 12px;
+    min-width: 24px;
+  }
+  .toc-title {
+    font-family: var(--font-display);
+    font-size: 22px;
+    flex: 1;
+    font-variation-settings: "opsz" 144;
+  }
+  .toc-sev {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    padding: 4px 10px;
+    border: 1px solid var(--rule-bright);
+    border-radius: 2px;
+    color: var(--ink-dim);
+  }
+  .toc-sev.s4 { color: var(--critical); border-color: var(--critical); }
+  .toc-sev.s3 { color: var(--warning); border-color: var(--warning); }
+  .toc-sev.s2 { color: var(--minor); border-color: var(--minor); }
+  .toc-sev.ok { color: var(--good); border-color: var(--good); }
+
+  /* ============ HEURISTIC SECTION ============ */
+  .heuristic {
+    padding: 100px 0;
+    border-bottom: 1px solid var(--rule);
+    position: relative;
+  }
+  .heuristic-header {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 24px;
+    align-items: end;
+    margin-bottom: 60px;
+  }
+  @media (min-width: 768px) {
+    .heuristic-header { grid-template-columns: auto 1fr auto; gap: 40px; }
+  }
+  .heuristic-num {
+    font-family: var(--font-display);
+    font-size: clamp(80px, 12vw, 180px);
+    line-height: 0.85;
+    color: var(--ink-faint);
+    font-variation-settings: "opsz" 144, "wght" 300;
+    font-style: italic;
+  }
+  .heuristic-title {
+    font-family: var(--font-display);
+    font-size: clamp(32px, 4vw, 56px);
+    line-height: 1;
+    margin-bottom: 12px;
+    font-variation-settings: "opsz" 144;
+  }
+  .heuristic-eyebrow {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--ink-faint);
+    margin-bottom: 16px;
+  }
+  .heuristic-meta {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--ink-dim);
+    text-align: right;
+    line-height: 1.5;
+  }
+  .heuristic-meta strong { color: var(--ink); font-weight: 500; }
+
+  .heuristic-body {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 60px;
+  }
+  @media (min-width: 1024px) {
+    .heuristic-body {
+      grid-template-columns: 1fr 1fr;
+      gap: 80px;
+      align-items: start;
+    }
+  }
+
+  /* ============ IMAGE FRAME ============ */
+  .img-frame {
+    position: sticky;
+    top: 80px;
+    background: var(--bg-elevated);
+    border: 1px solid var(--rule);
+    border-radius: 4px;
+    padding: 16px;
+    overflow: hidden;
+  }
+  .img-frame .crop {
+    overflow: hidden;
+    border-radius: 2px;
+    position: relative;
+    background: #000;
+  }
+  .img-frame img {
+    width: 100%;
+    height: auto;
+    display: block;
+    transition: transform 0.4s ease;
+  }
+  .img-frame .annotation {
+    position: absolute;
+    pointer-events: none;
+  }
+  .img-frame .annotation-box {
+    border: 2px solid var(--critical);
+    background: rgba(255, 77, 61, 0.08);
+    box-shadow: 0 0 0 1px rgba(255,77,61,0.4), 0 0 32px rgba(255,77,61,0.25);
+    border-radius: 2px;
+  }
+  .img-frame .annotation-box.warn {
+    border-color: var(--warning);
+    background: rgba(255, 167, 38, 0.08);
+    box-shadow: 0 0 0 1px rgba(255,167,38,0.4), 0 0 32px rgba(255,167,38,0.2);
+  }
+  .img-frame .annotation-box.good {
+    border-color: var(--good);
+    background: rgba(109, 212, 114, 0.08);
+    box-shadow: 0 0 0 1px rgba(109,212,114,0.4), 0 0 32px rgba(109,212,114,0.2);
+  }
+  .img-frame .annotation-tag {
+    position: absolute;
+    background: var(--critical);
+    color: #0a0a0a;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 700;
+    padding: 4px 8px;
+    letter-spacing: 0.05em;
+    border-radius: 2px;
+    white-space: nowrap;
+  }
+  .img-frame .annotation-tag.warn { background: var(--warning); }
+  .img-frame .annotation-tag.good { background: var(--good); }
+
+  .img-caption {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--ink-faint);
+    margin-top: 16px;
+    letter-spacing: 0.05em;
+    line-height: 1.6;
+  }
+
+  /* ============ CONTENT BLOCKS ============ */
+  .analysis h3 {
+    font-family: var(--font-display);
+    font-size: 24px;
+    margin-bottom: 12px;
+    font-variation-settings: "opsz" 144;
+    color: var(--ink);
+  }
+  .analysis p {
+    color: var(--ink-dim);
+    margin-bottom: 16px;
+    font-size: 15.5px;
+    line-height: 1.7;
+  }
+  .analysis p strong { color: var(--ink); font-weight: 600; }
+  .analysis ul {
+    list-style: none;
+    margin: 16px 0 24px;
+  }
+  .analysis ul li {
+    color: var(--ink-dim);
+    padding: 6px 0 6px 24px;
+    position: relative;
+    font-size: 14.5px;
+    line-height: 1.6;
+  }
+  .analysis ul li::before {
+    content: '—';
+    position: absolute;
+    left: 0;
+    color: var(--ink-faint);
+  }
+
+  /* ============ FINDING CARDS ============ */
+  .finding {
+    background: var(--bg-card);
+    border-left: 3px solid var(--critical);
+    border-radius: 0 4px 4px 0;
+    padding: 20px 24px;
+    margin: 24px 0;
+    font-size: 14px;
+  }
+  .finding.warn { border-left-color: var(--warning); }
+  .finding.minor { border-left-color: var(--minor); }
+  .finding.good { border-left-color: var(--good); }
+  .finding-header {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    margin-bottom: 12px;
+    flex-wrap: wrap;
+  }
+  .finding-id {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    background: rgba(255,255,255,0.05);
+    padding: 3px 8px;
+    border-radius: 2px;
+    color: var(--ink-dim);
+    letter-spacing: 0.05em;
+  }
+  .finding-sev {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--critical);
+    font-weight: 700;
+  }
+  .finding.warn .finding-sev { color: var(--warning); }
+  .finding.minor .finding-sev { color: var(--minor); }
+  .finding.good .finding-sev { color: var(--good); }
+  .finding-title {
+    font-family: var(--font-display);
+    font-size: 17px;
+    color: var(--ink);
+    margin-bottom: 8px;
+    line-height: 1.3;
+    font-variation-settings: "opsz" 144;
+  }
+  .finding-body { color: var(--ink-dim); line-height: 1.65; }
+  .finding-body strong { color: var(--ink); font-weight: 600; }
+  .finding-body code {
+    background: rgba(255,255,255,0.06);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    padding: 2px 6px;
+    border-radius: 2px;
+    color: var(--accent);
+  }
+
+  /* ============ DATA / MIXPANEL CALLOUT ============ */
+  .data-callout {
+    background: linear-gradient(180deg, rgba(138,180,255,0.07), rgba(138,180,255,0.02));
+    border: 1px solid rgba(138,180,255,0.18);
+    padding: 24px;
+    margin: 24px 0;
+    border-radius: 4px;
+    position: relative;
+  }
+  .data-callout::before {
+    content: 'MIXPANEL DATA';
+    position: absolute;
+    top: -8px; left: 16px;
+    background: var(--bg);
+    padding: 0 8px;
+    font-family: var(--font-mono);
+    font-size: 9px;
+    letter-spacing: 0.2em;
+    color: var(--data);
+  }
+  .data-callout h4 {
+    font-family: var(--font-display);
+    font-size: 16px;
+    color: var(--data);
+    margin-bottom: 12px;
+    font-variation-settings: "opsz" 144;
+  }
+  .data-callout .data-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 6px 0;
+    border-bottom: 1px dashed rgba(138,180,255,0.15);
+    font-family: var(--font-mono);
+    font-size: 12px;
+  }
+  .data-callout .data-row:last-of-type { border: none; }
+  .data-callout .data-row .k { color: var(--ink-dim); }
+  .data-callout .data-row .v { color: var(--ink); font-weight: 500; }
+  .data-callout .data-row .v.critical { color: var(--critical); }
+  .data-callout .data-insight {
+    margin-top: 16px;
+    padding-top: 16px;
+    border-top: 1px solid rgba(138,180,255,0.15);
+    color: var(--ink-dim);
+    font-size: 13px;
+    line-height: 1.65;
+    font-style: italic;
+  }
+
+  /* ============ FRAMEWORK CHIPS ============ */
+  .framework-chips {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin: 16px 0 8px;
+  }
+  .chip {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    letter-spacing: 0.05em;
+    padding: 5px 10px;
+    border: 1px solid var(--rule-bright);
+    border-radius: 2px;
+    color: var(--ink-dim);
+  }
+  .chip.norman { border-color: rgba(255,167,38,0.3); color: #ffa726; }
+  .chip.yablonski { border-color: rgba(138,180,255,0.3); color: var(--data); }
+  .chip.canon { border-color: rgba(212,255,58,0.3); color: var(--accent); }
+
+  /* ============ RECOMMENDATION ============ */
+  .recommendation {
+    background: var(--bg-elevated);
+    border: 1px solid var(--rule);
+    border-radius: 4px;
+    padding: 20px 24px;
+    margin: 24px 0;
+  }
+  .recommendation .rec-label {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    letter-spacing: 0.2em;
+    color: var(--accent);
+    margin-bottom: 10px;
+    text-transform: uppercase;
+  }
+  .recommendation p {
+    font-family: var(--font-display);
+    font-size: 18px;
+    color: var(--ink);
+    line-height: 1.4;
+    margin: 0;
+    font-variation-settings: "opsz" 144;
+  }
+  .recommendation .before-after {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 12px;
+    margin-top: 16px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+  }
+  @media (min-width: 600px) {
+    .recommendation .before-after { grid-template-columns: 1fr 1fr; }
+  }
+  .recommendation .ba-item { padding: 10px 14px; border-radius: 2px; }
+  .recommendation .ba-item.bad { background: rgba(255,77,61,0.08); color: #ff7e6e; text-decoration: line-through; }
+  .recommendation .ba-item.good { background: rgba(109,212,114,0.08); color: #8ade8e; }
+
+  /* ============ PRIORITIZATION MATRIX ============ */
+  .priority-section { padding: 100px 0; border-bottom: 1px solid var(--rule); }
+  .priority-section h2 {
+    font-family: var(--font-display);
+    font-size: clamp(40px, 6vw, 80px);
+    line-height: 0.95;
+    margin-bottom: 16px;
+    font-variation-settings: "opsz" 144;
+  }
+  .priority-section .lead {
+    color: var(--ink-dim);
+    font-size: 18px;
+    max-width: 640px;
+    margin-bottom: 60px;
+  }
+  .matrix {
+    display: grid;
+    grid-template-columns: auto 1fr 1fr;
+    grid-template-rows: auto auto auto;
+    gap: 1px;
+    background: var(--rule);
+    border: 1px solid var(--rule);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+  .matrix > div {
+    background: var(--bg);
+    padding: 24px;
+  }
+  .matrix .corner { background: var(--bg-elevated); }
+  .matrix .h-label, .matrix .v-label {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--ink-faint);
+    background: var(--bg-elevated);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+  }
+  .matrix .v-label { writing-mode: vertical-rl; transform: rotate(180deg); padding: 24px 12px; }
+  .matrix .cell { min-height: 200px; }
+  .matrix .cell.fix-now {
+    background: linear-gradient(135deg, rgba(255,77,61,0.08), transparent);
+    border-top: 1px solid rgba(255,77,61,0.3);
+  }
+  .matrix .cell h4 {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--ink-faint);
+    margin-bottom: 14px;
+  }
+  .matrix .cell.fix-now h4 { color: var(--critical); }
+  .matrix .cell ul { list-style: none; }
+  .matrix .cell li {
+    font-size: 13px;
+    color: var(--ink-dim);
+    padding: 4px 0;
+    line-height: 1.5;
+  }
+  .matrix .cell li .pid {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--ink-faint);
+    margin-right: 8px;
+  }
+
+  /* ============ FINAL VERDICT ============ */
+  .final-verdict {
+    padding: 120px 0;
+  }
+  .final-verdict h2 {
+    font-family: var(--font-display);
+    font-size: clamp(56px, 9vw, 140px);
+    line-height: 0.9;
+    font-variation-settings: "opsz" 144;
+    margin-bottom: 60px;
+  }
+  .final-verdict h2 em { font-style: italic; color: var(--critical); }
+  .final-verdict-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 40px;
+  }
+  @media (min-width: 1024px) {
+    .final-verdict-grid { grid-template-columns: 1.2fr 1fr; gap: 80px; }
+  }
+  .final-verdict p {
+    color: var(--ink-dim);
+    font-size: 18px;
+    line-height: 1.7;
+    margin-bottom: 20px;
+  }
+  .final-verdict p strong { color: var(--ink); font-weight: 600; }
+  .final-verdict .key-question {
+    font-family: var(--font-display);
+    font-size: 28px;
+    color: var(--ink);
+    line-height: 1.3;
+    margin-bottom: 12px;
+    font-variation-settings: "opsz" 144;
+    font-style: italic;
+  }
+  .final-verdict .answer-block {
+    margin-bottom: 40px;
+  }
+
+  .kpi-impact {
+    background: var(--bg-card);
+    border: 1px solid var(--rule);
+    padding: 32px;
+    border-radius: 4px;
+  }
+  .kpi-impact .label {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    letter-spacing: 0.2em;
+    color: var(--ink-faint);
+    text-transform: uppercase;
+    margin-bottom: 16px;
+  }
+  .kpi-impact .big-num {
+    font-family: var(--font-display);
+    font-size: 96px;
+    color: var(--critical);
+    line-height: 1;
+    font-variation-settings: "opsz" 144;
+    margin-bottom: 8px;
+  }
+  .kpi-impact .desc {
+    color: var(--ink-dim);
+    font-size: 14px;
+    line-height: 1.6;
+  }
+  .kpi-impact .funnel {
+    margin-top: 32px;
+    padding-top: 32px;
+    border-top: 1px solid var(--rule);
+    font-family: var(--font-mono);
+    font-size: 12px;
+  }
+  .kpi-impact .funnel-step {
+    display: flex;
+    justify-content: space-between;
+    padding: 8px 0;
+    color: var(--ink-dim);
+    border-bottom: 1px dashed var(--rule);
+  }
+  .kpi-impact .funnel-step:last-child { border: none; }
+  .kpi-impact .funnel-step .num { color: var(--ink); font-weight: 600; }
+
+  /* ============ FOOTER ============ */
+  footer {
+    border-top: 1px solid var(--rule);
+    padding: 48px 0;
+    color: var(--ink-faint);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.05em;
+  }
+  footer .container {
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 16px;
+  }
+
+  /* ============ REVEAL ANIMATION ============ */
+  .reveal {
+    opacity: 0;
+    transform: translateY(20px);
+    transition: opacity 0.7s ease, transform 0.7s ease;
+  }
+  .reveal.in {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  /* ============ RESPONSIVE TWEAKS ============ */
+  @media (max-width: 1023px) {
+    .img-frame { position: relative; top: 0; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ============================================================ -->
+<!-- TOP META BAR                                                  -->
+<!-- ============================================================ -->
+<div class="topbar">
+  <div class="container topbar-inner">
+    <div class="brand">
+      <span class="brand-dot"></span>
+      <span>PEAK MONEY · UX FORENSICS</span>
+    </div>
+    <div class="topbar-meta">
+      <span>SCREEN <strong>/invest dashboard</strong></span>
+      <span>PERSONA <strong>P1 Savings Optimizer</strong></span>
+      <span>DATA <strong>Mixpanel · last 30d</strong></span>
+      <span>STATUS <strong style="color: var(--critical);">CRITICAL</strong></span>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- HERO                                                          -->
+<!-- ============================================================ -->
+<section class="hero">
+  <div class="container">
+    <div class="hero-grid">
+      <div>
+        <div class="eyebrow reveal">Heuristic Evaluation · Dashboard / Empty-State</div>
+        <h1 class="display reveal" style="margin-top: 24px;">A dashboard <em>at war</em> with its own product.</h1>
+        <p class="hero-sub reveal">Peak Money sells itself as a fintech account that earns ~10% on your dollars. The dashboard introduces "Investments", a "Token", and benchmarks the rate against Aave — three direct violations of the locked lexicon. The Mixpanel funnel confirms the cost.</p>
+      </div>
+      <div class="hero-sidebar reveal">
+        <div class="stat-block">
+          <div class="label">Page view → strategy</div>
+          <div class="value critical">0.04<span style="font-size:0.5em;">%</span></div>
+          <div class="caption">9 of 20,374 viewers reached a yield strategy in the last 90 days. The dashboard is the funnel's leakiest surface.</div>
+        </div>
+        <div class="stat-block">
+          <div class="label">Critical violations</div>
+          <div class="value">04</div>
+          <div class="caption">Severity-4 findings that break the fintech frame promised in the customer-surface brief.</div>
+        </div>
+        <div class="stat-block">
+          <div class="label">Canon breaks</div>
+          <div class="value">07</div>
+          <div class="caption">Items present on the page that appear in the kill-list or contradict authorized framing.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- VERDICT BANNER -->
+  <div class="container">
+    <div class="verdict reveal">
+      <div class="verdict-grid">
+        <div class="verdict-item">
+          <div class="label">Frame consistency</div>
+          <div class="val fail">FAIL</div>
+          <div class="sub">5 competing mental models on one screen: brokerage, savings, DeFi, lottery, generic earn.</div>
+        </div>
+        <div class="verdict-item">
+          <div class="label">Value-prop visibility</div>
+          <div class="val fail">FAIL</div>
+          <div class="sub">"Instant free withdrawals" — the brief's load-bearing trust pillar — is absent from the dashboard.</div>
+        </div>
+        <div class="verdict-item">
+          <div class="label">Rate disclosure</div>
+          <div class="val warn">PARTIAL</div>
+          <div class="sub">The 10% is shown. The methodology link is not. Brief calls this "load-bearing for P1."</div>
+        </div>
+        <div class="verdict-item">
+          <div class="label">Visual craft</div>
+          <div class="val ok">SOLID</div>
+          <div class="sub">Hierarchy, spacing, dark-mode contrast — competent. The problem is what's being said, not how.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<!-- TABLE OF CONTENTS                                            -->
+<!-- ============================================================ -->
+<section class="toc">
+  <div class="container">
+    <div class="eyebrow reveal">Findings index</div>
+    <h2 class="reveal">Ten heuristics.<br>Ten checkpoints.</h2>
+    <div class="toc-list reveal">
+      <a class="toc-item" href="#h1"><span class="toc-num">01</span><span class="toc-title">Visibility of system status</span><span class="toc-sev s3">S3</span></a>
+      <a class="toc-item" href="#h2"><span class="toc-num">02</span><span class="toc-title">Match with the real world</span><span class="toc-sev s4">S4</span></a>
+      <a class="toc-item" href="#h3"><span class="toc-num">03</span><span class="toc-title">User control & freedom</span><span class="toc-sev s2">S2</span></a>
+      <a class="toc-item" href="#h4"><span class="toc-num">04</span><span class="toc-title">Consistency & standards</span><span class="toc-sev s4">S4</span></a>
+      <a class="toc-item" href="#h5"><span class="toc-num">05</span><span class="toc-title">Error prevention</span><span class="toc-sev s3">S3</span></a>
+      <a class="toc-item" href="#h6"><span class="toc-num">06</span><span class="toc-title">Recognition over recall</span><span class="toc-sev s4">S4</span></a>
+      <a class="toc-item" href="#h7"><span class="toc-num">07</span><span class="toc-title">Flexibility & efficiency</span><span class="toc-sev s2">S2</span></a>
+      <a class="toc-item" href="#h8"><span class="toc-num">08</span><span class="toc-title">Aesthetic & minimalist design</span><span class="toc-sev s3">S3</span></a>
+      <a class="toc-item" href="#h9"><span class="toc-num">09</span><span class="toc-title">Help with errors</span><span class="toc-sev s3">S3</span></a>
+      <a class="toc-item" href="#h10"><span class="toc-num">10</span><span class="toc-title">Help & documentation</span><span class="toc-sev s4">S4</span></a>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<!-- HEURISTIC 1                                                   -->
+<!-- ============================================================ -->
+<section class="heuristic" id="h1">
+  <div class="container">
+    <div class="heuristic-header reveal">
+      <div class="heuristic-num">01</div>
+      <div>
+        <div class="heuristic-eyebrow">Nielsen Heuristic 01</div>
+        <h2 class="heuristic-title">Visibility of system status</h2>
+        <p style="color: var(--ink-dim); max-width: 520px;">The system should keep users informed about what is going on through appropriate feedback within reasonable time.</p>
+      </div>
+      <div class="heuristic-meta">
+        <strong style="color: var(--warning);">Severity 3 · Major</strong><br>
+        2 findings · 1 win
+      </div>
+    </div>
+
+    <div class="heuristic-body">
+      <!-- IMAGE -->
+      <div class="img-frame reveal">
+        <div class="crop">
+          <img src="dashboard.png" alt="Peak Money dashboard empty state" />
+          <div class="annotation annotation-box warn" style="top: 4%; left: 12%; width: 76%; height: 5%;"></div>
+          <div class="annotation annotation-tag warn" style="top: 9.5%; left: 12%;">"Action needed" — what action?</div>
+          <div class="annotation annotation-box good" style="top: 62%; right: 4%; width: 18%; height: 5%;"></div>
+          <div class="annotation annotation-tag good" style="top: 67.5%; right: 4%;">Countdown — Zeigarnik working</div>
+        </div>
+        <p class="img-caption">Two competing status signals: a warning banner that explains nothing, and a countdown timer that explains a lot.</p>
+      </div>
+
+      <!-- ANALYSIS -->
+      <div class="analysis reveal">
+        <h3>What the screen says about its own state</h3>
+        <p>For an empty-state dashboard, this screen needs to do one job clearly: <strong>tell P1 where they are in the journey from signup to earning</strong>. It doesn't. Three concurrent status signals contradict each other.</p>
+
+        <div class="framework-chips">
+          <span class="chip norman">Norman · Feedback</span>
+          <span class="chip yablonski">Yablonski · Zeigarnik</span>
+          <span class="chip yablonski">Yablonski · Doherty</span>
+        </div>
+
+        <!-- FINDING H1-001 -->
+        <div class="finding good">
+          <div class="finding-header">
+            <span class="finding-id">H1-001</span>
+            <span class="finding-sev">Severity 1 · Win</span>
+          </div>
+          <div class="finding-title">Prize Pool countdown leverages Zeigarnik correctly</div>
+          <div class="finding-body">The <code>5d 23h 50m 09s</code> countdown is excellent real-time feedback and creates productive tension over incompleteness. Don Norman's feedback principle — visible, immediate, contextual — is satisfied here. Keep it.</div>
+        </div>
+
+        <!-- FINDING H1-002 -->
+        <div class="finding warn">
+          <div class="finding-header">
+            <span class="finding-id">H1-002</span>
+            <span class="finding-sev">Severity 3 · Major</span>
+          </div>
+          <div class="finding-title">The yellow banner is anxiety-inducing without being informative</div>
+          <div class="finding-body">"Action needed to keep earning. Upgrade now" violates three requirements: <strong>(1)</strong> it doesn't say <em>what</em> action — KYC? plan change? wallet upgrade? — <strong>(2)</strong> it says "keep earning" to a user with a $0 balance who is <em>literally not earning yet</em>, and <strong>(3)</strong> "Upgrade" suggests a paid tier, which contradicts the product model. For P2 (Burned-Once Skeptic) this banner alone may trigger the bounce.</div>
+        </div>
+
+        <!-- FINDING H1-003 -->
+        <div class="finding warn">
+          <div class="finding-header">
+            <span class="finding-id">H1-003</span>
+            <span class="finding-sev">Severity 3 · Major</span>
+          </div>
+          <div class="finding-title">No progress indicator for onboarding state</div>
+          <div class="finding-body">Three signals compete for the user's status interpretation: the $0 portfolio, the "Start earning yield" heading, the "Action needed" banner. None of them communicates <strong>"you are at step X of Y on the way to your first deposit."</strong> Yablonski's Zeigarnik effect is wasted: a visible 3-step progress bar (Verify → Deposit → Earn) would activate completion tension and lift conversion.</div>
+        </div>
+
+        <!-- MIXPANEL CALLOUT -->
+        <div class="data-callout">
+          <h4>Mixpanel confirms: users are not moving past this state</h4>
+          <div class="data-row"><span class="k">Users hitting /invest (90d)</span><span class="v">20,374</span></div>
+          <div class="data-row"><span class="k">Users opening deposit modal</span><span class="v critical">67 · 0.3%</span></div>
+          <div class="data-row"><span class="k">Login Email Submit Failed (30d)</span><span class="v">28 events</span></div>
+          <div class="data-row"><span class="k">KYC Resume Failed (30d)</span><span class="v">10 events</span></div>
+          <div class="data-insight">99.7% of users who see this dashboard never take the next step. The ambiguous status messaging is one ingredient in that drop — the screen can't even tell them clearly that KYC is the blocker.</div>
+        </div>
+
+        <div class="recommendation">
+          <div class="rec-label">Recommendation · H1</div>
+          <p>Replace the generic banner with a state-aware progress bar that names the specific blocking action.</p>
+          <div class="before-after">
+            <div class="ba-item bad">Action needed to keep earning. Upgrade now</div>
+            <div class="ba-item good">Step 2 of 3 · Verify your identity to start earning (≈2 min) →</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<!-- HEURISTIC 2                                                   -->
+<!-- ============================================================ -->
+<section class="heuristic" id="h2">
+  <div class="container">
+    <div class="heuristic-header reveal">
+      <div class="heuristic-num">02</div>
+      <div>
+        <div class="heuristic-eyebrow">Nielsen Heuristic 02 · The headline failure</div>
+        <h2 class="heuristic-title">Match with the real world</h2>
+        <p style="color: var(--ink-dim); max-width: 520px;">Speak the user's language. Use words, phrases and concepts familiar to the user, rather than technical jargon.</p>
+      </div>
+      <div class="heuristic-meta">
+        <strong style="color: var(--critical);">Severity 4 · Catastrophe</strong><br>
+        4 findings · 0 wins
+      </div>
+    </div>
+
+    <div class="heuristic-body">
+      <!-- IMAGE -->
+      <div class="img-frame reveal">
+        <div class="crop">
+          <img src="dashboard.png" alt="Peak Money dashboard with language violations highlighted" />
+          <div class="annotation annotation-box" style="top: 13%; left: 4%; width: 18%; height: 4.5%;"></div>
+          <div class="annotation annotation-tag" style="top: 17.7%; left: 4%;">"YOUR INVESTMENTS" — wrong frame</div>
+
+          <div class="annotation annotation-box" style="top: 41%; left: 4%; width: 22%; height: 5%;"></div>
+          <div class="annotation annotation-tag" style="top: 46.2%; left: 4%;">"FLOW Token" — crypto-cue, kill-list</div>
+
+          <div class="annotation annotation-box warn" style="top: 33%; left: 4%; width: 22%; height: 4%;"></div>
+          <div class="annotation annotation-tag warn" style="top: 37.2%; left: 4%;">"yield" — borderline, not on use-list</div>
+
+          <div class="annotation annotation-box warn" style="top: 89%; right: 4%; width: 18%; height: 4%;"></div>
+          <div class="annotation annotation-tag warn" style="top: 87%; right: 4%;">"10x your money" — needs sweepstakes frame</div>
+        </div>
+        <p class="img-caption">Four language cues, three of them on the kill-list. P1 vs Wealthfront: the moment "Token" appears, the comparison is over.</p>
+      </div>
+
+      <div class="analysis reveal">
+        <h3>The fintech frame is broken on the first scroll</h3>
+        <p>Roham's directive in the customer-surface brief is unambiguous: <em>"Peak Money is a fintech product, not a DeFi or Web3 product. UI cues, microcopy, illustrations, iconography all reflect the fintech register, not the crypto register."</em></p>
+        <p>This dashboard violates that directive in four places before the user has clicked anything.</p>
+
+        <div class="framework-chips">
+          <span class="chip norman">Norman · Conceptual model</span>
+          <span class="chip yablonski">Yablonski · Jakob's Law</span>
+          <span class="chip canon">Peak canon · Lexicon</span>
+        </div>
+
+        <div class="finding">
+          <div class="finding-header">
+            <span class="finding-id">H2-001</span>
+            <span class="finding-sev">Severity 4 · Canon break</span>
+          </div>
+          <div class="finding-title">"YOUR INVESTMENTS" reframes the entire product as a brokerage</div>
+          <div class="finding-body">P1 came from a high-yield savings account. They are not shopping for a brokerage. "Investments" activates expectations of <strong>portfolio risk, capital exposure, possible loss</strong> — the opposite of "money working" that the brief asks for. Wealthfront, Marcus and SoFi cash accounts never lead with "Investments" on the dashboard; Robinhood does, and it's a different product.</div>
+        </div>
+
+        <div class="finding">
+          <div class="finding-header">
+            <span class="finding-id">H2-002</span>
+            <span class="finding-sev">Severity 4 · Canon break</span>
+          </div>
+          <div class="finding-title">"FLOW Token · 20-25%" coexists with "USD · 10%" on the same surface</div>
+          <div class="finding-body">"Token" is a direct crypto noun. Placing a token product (with a higher, ranged yield) next to the USD product collapses both into one mental category — <strong>"this is crypto with extra steps."</strong> Worse: P1 chose the 10% promise. Seeing 20-25% next to it raises the immediate question "why would I take the smaller one?" — which is exactly the wrong question for the fintech frame.</div>
+        </div>
+
+        <div class="finding warn">
+          <div class="finding-header">
+            <span class="finding-id">H2-003</span>
+            <span class="finding-sev">Severity 3</span>
+          </div>
+          <div class="finding-title">"Earn yield — deposit USD to start" uses borderline jargon</div>
+          <div class="finding-body">"Yield" is not on the kill-list but it's not on the use-list either. The brief's authorized verbs are <code>Your dollars earning</code>, <code>Put your money to work</code>, <code>Earn on your balance</code>. Each is more concrete and more fintech-native.</div>
+        </div>
+
+        <div class="finding warn">
+          <div class="finding-header">
+            <span class="finding-id">H2-004</span>
+            <span class="finding-sev">Severity 3 · Compliance risk</span>
+          </div>
+          <div class="finding-title">"Enter to 10x your money" loses the sweepstakes register</div>
+          <div class="finding-body">The brief is explicit: PLA copy is <em>"your shot at 10x"</em>, never a promise. As written, "Enter to 10x your money" reads as guaranteed return. For a fintech-literate P1 this is a compliance red flag; for P2 it's the Celsius association.</div>
+        </div>
+
+        <div class="data-callout">
+          <h4>Mixpanel: the event names tell on the product</h4>
+          <div class="data-row"><span class="k">Invest Page Stake Clicked</span><span class="v critical">22 users</span></div>
+          <div class="data-row"><span class="k">Invest Page Earn Clicked</span><span class="v">67 users</span></div>
+          <div class="data-row"><span class="k">Crypto Deposit Option Selected</span><span class="v">39 users</span></div>
+          <div class="data-row"><span class="k">Cross Chain Bridge Failed (30d)</span><span class="v critical">31 events</span></div>
+          <div class="data-insight">The analytics layer is named in DeFi vocabulary — "Stake", "Bridge", "Crypto Deposit". When the data plane and the customer surface use the same crypto register, the company is talking to itself in a language the customer rejects. That alignment is what the brief is trying to break.</div>
+        </div>
+
+        <div class="recommendation">
+          <div class="rec-label">Recommendation · H2</div>
+          <p>Rewrite the dashboard's structural copy against the locked lexicon. Demote FLOW from the empty-state hero entirely.</p>
+          <div class="before-after">
+            <div class="ba-item bad">YOUR INVESTMENTS · Start earning yield</div>
+            <div class="ba-item good">YOUR MONEY · Put your dollars to work</div>
+            <div class="ba-item bad">FLOW Token · 20-25% · Earn yield — deposit FLOW to start</div>
+            <div class="ba-item good">[remove from primary surface; if kept, move to a "more options" disclosure with neutralized language]</div>
+            <div class="ba-item bad">Enter to 10x your money</div>
+            <div class="ba-item good">Your shot at 10x your deposit</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<!-- HEURISTIC 3                                                   -->
+<!-- ============================================================ -->
+<section class="heuristic" id="h3">
+  <div class="container">
+    <div class="heuristic-header reveal">
+      <div class="heuristic-num">03</div>
+      <div>
+        <div class="heuristic-eyebrow">Nielsen Heuristic 03</div>
+        <h2 class="heuristic-title">User control & freedom</h2>
+        <p style="color: var(--ink-dim); max-width: 520px;">Users need clearly marked emergency exits and reliable undo paths.</p>
+      </div>
+      <div class="heuristic-meta">
+        <strong style="color: var(--minor);">Severity 2 · Minor</strong><br>
+        1 finding (affordance only)
+      </div>
+    </div>
+
+    <div class="heuristic-body">
+      <div class="img-frame reveal">
+        <div class="crop">
+          <img src="dashboard.png" alt="Editable input affordance" />
+          <div class="annotation annotation-box warn" style="top: 19.5%; left: 56%; width: 6%; height: 3.5%;"></div>
+          <div class="annotation annotation-tag warn" style="top: 23.2%; left: 56%;">Editable? Hard to tell.</div>
+          <div class="annotation annotation-box warn" style="top: 46.5%; left: 56%; width: 6%; height: 3.5%;"></div>
+        </div>
+        <p class="img-caption">The yield simulator accepts user input — but the affordance is invisible. Norman would call this a missing signifier.</p>
+      </div>
+
+      <div class="analysis reveal">
+        <h3>The empty state can't go wrong yet — but the simulator's affordance is broken</h3>
+        <p>This screen is pre-deposit. There are no destructive actions, no irreversible flows, no points of regret. The heuristic is largely satisfied by absence — but one detail breaks Norman's <strong>signifier</strong> principle.</p>
+
+        <div class="framework-chips">
+          <span class="chip norman">Norman · Affordance + Signifier</span>
+          <span class="chip norman">Norman · Discoverability</span>
+        </div>
+
+        <div class="finding minor">
+          <div class="finding-header">
+            <span class="finding-id">H3-001</span>
+            <span class="finding-sev">Severity 2 · Minor</span>
+          </div>
+          <div class="finding-title">Editable balance inputs lack a visible "input field" signifier</div>
+          <div class="finding-body">The <code>1000</code> values in the USD and FLOW simulators are editable, but only an underline hints at that. There's no border, no cursor change on hover (cannot verify from static), no helper text saying "Try your number". P1 — who wants to plug in their actual rollover amount — may never realize they can.</div>
+        </div>
+
+        <div class="recommendation">
+          <div class="rec-label">Recommendation · H3</div>
+          <p>Style the simulator inputs as obvious form fields. Add a "Try your balance" microcopy and a USD suffix inside the input.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<!-- HEURISTIC 4                                                   -->
+<!-- ============================================================ -->
+<section class="heuristic" id="h4">
+  <div class="container">
+    <div class="heuristic-header reveal">
+      <div class="heuristic-num">04</div>
+      <div>
+        <div class="heuristic-eyebrow">Nielsen Heuristic 04</div>
+        <h2 class="heuristic-title">Consistency & standards</h2>
+        <p style="color: var(--ink-dim); max-width: 520px;">Users should not have to wonder whether different words, situations, or actions mean the same thing.</p>
+      </div>
+      <div class="heuristic-meta">
+        <strong style="color: var(--critical);">Severity 4 · Catastrophe</strong><br>
+        Five competing frames
+      </div>
+    </div>
+
+    <div class="heuristic-body">
+      <div class="img-frame reveal">
+        <div class="crop">
+          <img src="dashboard.png" alt="Five competing frames across the dashboard" />
+          <div class="annotation annotation-box" style="top: 1.5%; right: 16%; width: 16%; height: 4.5%;"></div>
+          <div class="annotation annotation-tag" style="top: 6.5%; right: 16%;">Brokerage frame</div>
+
+          <div class="annotation annotation-box" style="top: 13.5%; left: 4%; width: 20%; height: 4.5%;"></div>
+          <div class="annotation annotation-tag" style="top: 18.5%; left: 4%;">Investments frame</div>
+
+          <div class="annotation annotation-box" style="top: 33%; left: 4%; width: 24%; height: 4%;"></div>
+          <div class="annotation annotation-tag" style="top: 37%; left: 4%;">DeFi-adjacent frame</div>
+
+          <div class="annotation annotation-box" style="top: 5.5%; left: 12%; width: 50%; height: 5%;"></div>
+          <div class="annotation annotation-tag" style="top: 11%; left: 12%;">Savings frame ("keep earning")</div>
+
+          <div class="annotation annotation-box" style="top: 67%; right: 4%; width: 18%; height: 5%;"></div>
+          <div class="annotation annotation-tag" style="top: 72%; right: 4%;">Lottery frame</div>
+        </div>
+        <p class="img-caption">One screen. Five mental models. Jakob's Law says P1 already chose which one to expect — Wealthfront-shaped. None of these are it.</p>
+      </div>
+
+      <div class="analysis reveal">
+        <h3>Five frames is four too many</h3>
+        <p>P1 spends their day on Marcus, Wealthfront, Chase, and maybe Public. Per Jakob's Law, they show up to Peak Money expecting <strong>one frame</strong> and a fast read of what they're looking at. They get five.</p>
+
+        <div class="framework-chips">
+          <span class="chip yablonski">Yablonski · Jakob's Law</span>
+          <span class="chip yablonski">Yablonski · Hick's Law</span>
+          <span class="chip norman">Norman · Conceptual model</span>
+        </div>
+
+        <div class="finding">
+          <div class="finding-header">
+            <span class="finding-id">H4-001</span>
+            <span class="finding-sev">Severity 4 · Catastrophe</span>
+          </div>
+          <div class="finding-title">The product can't decide what it is</div>
+          <div class="finding-body">Inventory of frame cues, top to bottom:
+          <ul style="margin: 12px 0;">
+            <li><code>Portfolio · Available</code> → brokerage</li>
+            <li><code>YOUR INVESTMENTS</code> → brokerage</li>
+            <li><code>Action needed to keep earning</code> → savings</li>
+            <li><code>Earn yield · deposit USD to start</code> → DeFi-adjacent</li>
+            <li><code>FLOW Token 20-25%</code> → crypto/DeFi</li>
+            <li><code>Aave App 6.5%</code> in benchmark → DeFi explicit</li>
+            <li><code>Enter to 10x your money · Win $100</code> → sweepstakes/lottery</li>
+          </ul>
+          A user landing here cannot answer "what kind of product is this?" without a second pass. That ambiguity is a conversion tax paid on every visit.</div>
+        </div>
+
+        <div class="finding warn">
+          <div class="finding-header">
+            <span class="finding-id">H4-002</span>
+            <span class="finding-sev">Severity 3</span>
+          </div>
+          <div class="finding-title">Iconography mixes families</div>
+          <div class="finding-body">The USD card uses a stylized "P" (Peak's mark); the FLOW card uses the Flow blockchain logo (an explicit crypto cue); the Prize Pool uses a trophy; Recent Activity uses sparkles. There's no single visual family, which compounds the frame problem.</div>
+        </div>
+
+        <div class="data-callout">
+          <h4>Mixpanel: the frame confusion shows up as drop-off, not as complaints</h4>
+          <div class="data-row"><span class="k">Initialized → Strategy (THE KPI)</span><span class="v critical">12% · 40 of 332</span></div>
+          <div class="data-row"><span class="k">Page view → Deposit modal opened</span><span class="v critical">0.33%</span></div>
+          <div class="data-row"><span class="k">Deposit Selector → Strategy (Lever B)</span><span class="v critical">~0–19% historically</span></div>
+          <div class="data-insight">When users don't know which product they're looking at, they don't ask for clarification — they leave silently. The 0.33% modal-open rate is the silent vote.</div>
+        </div>
+
+        <div class="recommendation">
+          <div class="rec-label">Recommendation · H4</div>
+          <p>One frame, end to end. Treat the dashboard as a savings/cash account that earns. Header, sections, CTAs, icon family — all from the same vocabulary.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<!-- HEURISTIC 5                                                   -->
+<!-- ============================================================ -->
+<section class="heuristic" id="h5">
+  <div class="container">
+    <div class="heuristic-header reveal">
+      <div class="heuristic-num">05</div>
+      <div>
+        <div class="heuristic-eyebrow">Nielsen Heuristic 05</div>
+        <h2 class="heuristic-title">Error prevention</h2>
+        <p style="color: var(--ink-dim); max-width: 520px;">Eliminate error-prone conditions or check for them and present a confirmation before acting.</p>
+      </div>
+      <div class="heuristic-meta">
+        <strong style="color: var(--warning);">Severity 3 · Major</strong><br>
+        Compliance exposure
+      </div>
+    </div>
+
+    <div class="heuristic-body">
+      <div class="img-frame reveal">
+        <div class="crop">
+          <img src="dashboard.png" alt="10-year projection without disclaimer" />
+          <div class="annotation annotation-box" style="top: 19%; left: 65%; width: 18%; height: 5%;"></div>
+          <div class="annotation annotation-tag" style="top: 24%; left: 65%;">"+1.59K USD by may 19, 2036" — promise-shaped</div>
+          <div class="annotation annotation-box warn" style="top: 19%; left: 31%; width: 6%; height: 4%;"></div>
+          <div class="annotation annotation-tag warn" style="top: 16%; left: 31%;">No min/max constraints</div>
+        </div>
+        <p class="img-caption">A 10-year compound projection without a methodology link or disclaimer. The brief's guardrails are explicit: never imply guaranteed returns.</p>
+      </div>
+
+      <div class="analysis reveal">
+        <h3>The simulator is a compliance landmine</h3>
+        <p>The brief's guardrails are unambiguous: <em>"Any copy that promises returns, guarantees yield, or implies financial advice"</em> is prohibited. A 10-year compounded projection (<code>+1.59K USD by may 19, 2036</code>) without a visible disclaimer or methodology link is a promise shape, regardless of intent.</p>
+
+        <div class="framework-chips">
+          <span class="chip norman">Norman · Constraints</span>
+          <span class="chip yablonski">Yablonski · Postel's Law</span>
+          <span class="chip canon">Peak canon · Compliance</span>
+        </div>
+
+        <div class="finding warn">
+          <div class="finding-header">
+            <span class="finding-id">H5-001</span>
+            <span class="finding-sev">Severity 2 · Minor</span>
+          </div>
+          <div class="finding-title">Simulator input has no validation, no boundaries, no unit context</div>
+          <div class="finding-body">The <code>1000</code> input lacks: a unit suffix (USD inside the field), min/max constraints, real-time validation, behavior on empty/non-numeric input, and chart behavior at extreme values. None of this is fatal in isolation but it indicates the simulator was treated as a static visualization, not a product affordance.</div>
+        </div>
+
+        <div class="finding warn">
+          <div class="finding-header">
+            <span class="finding-id">H5-002</span>
+            <span class="finding-sev">Severity 3 · Compliance</span>
+          </div>
+          <div class="finding-title">10-year projection without a "target rate, not guaranteed" disclaimer</div>
+          <div class="finding-body">The brief states the rate is <strong>"a target, not a guaranteed APY, documented daily"</strong>. The simulator shows a smooth compound curve to 2036 with no caveat. P1 is fintech-literate and will tolerate a clear disclaimer; what they won't tolerate is a too-good-to-be-true projection with no methodology — the brief flags this exact pattern as a deal-killer.</div>
+        </div>
+
+        <div class="recommendation">
+          <div class="rec-label">Recommendation · H5</div>
+          <p>Either remove the 10-year forecast or pair it with an inline disclaimer and a methodology link. Bound the simulator. Validate the input.</p>
+          <div class="before-after">
+            <div class="ba-item bad">+1.59K USD · by may 19, 2036</div>
+            <div class="ba-item good">~+1.59K USD over 10 yrs at today's target rate · How we calculate this →</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<!-- HEURISTIC 6                                                   -->
+<!-- ============================================================ -->
+<section class="heuristic" id="h6">
+  <div class="container">
+    <div class="heuristic-header reveal">
+      <div class="heuristic-num">06</div>
+      <div>
+        <div class="heuristic-eyebrow">Nielsen Heuristic 06 · The Aave problem</div>
+        <h2 class="heuristic-title">Recognition over recall</h2>
+        <p style="color: var(--ink-dim); max-width: 520px;">Minimize memory load by making objects, actions and options visible. The user shouldn't have to remember information from one part of the interface to another.</p>
+      </div>
+      <div class="heuristic-meta">
+        <strong style="color: var(--critical);">Severity 4 · Catastrophe</strong><br>
+        The wrong benchmark
+      </div>
+    </div>
+
+    <div class="heuristic-body">
+      <div class="img-frame reveal">
+        <div class="crop">
+          <img src="dashboard.png" alt="Aave benchmark in the comparison chart" />
+          <div class="annotation annotation-box" style="top: 25%; left: 62%; width: 14%; height: 3.5%;"></div>
+          <div class="annotation annotation-tag" style="top: 22%; left: 62%;">"Aave App 6.5%" — DeFi, kill-list</div>
+          <div class="annotation annotation-box good" style="top: 25%; left: 50%; width: 11%; height: 3.5%;"></div>
+          <div class="annotation annotation-tag good" style="top: 22%; left: 50%;">Peak Money self-anchor — fine</div>
+          <div class="annotation annotation-box warn" style="top: 25%; left: 78%; width: 14%; height: 3.5%;"></div>
+          <div class="annotation annotation-tag warn" style="top: 22%; left: 78%;">"Traditional Bank 4%" — vague, should be specific</div>
+          <div class="annotation annotation-box warn" style="top: 19.5%; left: 41%; width: 4%; height: 4%;"></div>
+          <div class="annotation annotation-tag warn" style="top: 16%; left: 41%;">Missing methodology link</div>
+        </div>
+        <p class="img-caption">The comparison chart is a great idea executed against the wrong reference set. Anchoring P1 against Aave declares the DeFi frame.</p>
+      </div>
+
+      <div class="analysis reveal">
+        <h3>Good principle. Wrong shelf.</h3>
+        <p>The comparative chart is the smartest move on the page — it leverages recognition memory and gives P1 a visual context for the rate. But the reference set undoes the work.</p>
+
+        <div class="framework-chips">
+          <span class="chip yablonski">Yablonski · Von Restorff</span>
+          <span class="chip yablonski">Yablonski · Jakob's Law</span>
+          <span class="chip canon">Peak canon · Kill-list</span>
+        </div>
+
+        <div class="finding good">
+          <div class="finding-header">
+            <span class="finding-id">H6-001</span>
+            <span class="finding-sev">Severity 1 · Win</span>
+          </div>
+          <div class="finding-title">Comparative anchoring uses recognition correctly</div>
+          <div class="finding-body">Showing the rate against a benchmark — not as a standalone number — is the right move. P1 doesn't need to remember their HYSA rate; the chart shows the gap. The chart itself, design-wise, is good.</div>
+        </div>
+
+        <div class="finding">
+          <div class="finding-header">
+            <span class="finding-id">H6-002</span>
+            <span class="finding-sev">Severity 4 · Canon break</span>
+          </div>
+          <div class="finding-title">The benchmark is Aave</div>
+          <div class="finding-body">Aave is explicitly DeFi. The brief's authorized comparative anchors are <code>Wealthfront, Chase, Marcus</code> — the fintech shelf where P1 actually lives. Naming Aave does three things at once: <strong>(1)</strong> declares the DeFi frame, <strong>(2)</strong> triggers the P2 Celsius association, <strong>(3)</strong> makes Peak Money look like Aave's better-marketed cousin, which is exactly the positioning the brief is trying to escape.</div>
+        </div>
+
+        <div class="finding warn">
+          <div class="finding-header">
+            <span class="finding-id">H6-003</span>
+            <span class="finding-sev">Severity 3 · Load-bearing</span>
+          </div>
+          <div class="finding-title">No "How we calculate this" link next to the 10% rate</div>
+          <div class="finding-body">The brief flags this exact failure: <em>"rate disclosure is load-bearing — surface methodology link near the rate."</em> There's an arrow icon next to the 10% badge but its destination is unclear. P1's first action on this page should be reading the methodology — and the screen doesn't invite it.</div>
+        </div>
+
+        <div class="data-callout">
+          <h4>Mixpanel: there is no event for "methodology link clicked"</h4>
+          <div class="data-row"><span class="k">/invest CTA inventory (Invest Page * Clicked)</span><span class="v">6 events tracked</span></div>
+          <div class="data-row"><span class="k">Methodology / rate-explainer click</span><span class="v critical">not instrumented</span></div>
+          <div class="data-insight">The team can't tell whether anyone reads the rate disclosure because there is no path to read it. Adding the link is two changes: a CTA in the UI and a tracked event in Mixpanel — both trivially small, both KPI-impacting.</div>
+        </div>
+
+        <div class="recommendation">
+          <div class="rec-label">Recommendation · H6</div>
+          <p>Swap Aave for a fintech-shelf benchmark. Add a methodology link directly under the rate. Specify the bank — "Chase 0.01%" lands harder than "Traditional Bank 4%".</p>
+          <div class="before-after">
+            <div class="ba-item bad">Peak Money 10% · Aave App 6.5% · Traditional Bank 4%</div>
+            <div class="ba-item good">Peak Money ~10% · Wealthfront 4.5% · Marcus 4.1% · Chase 0.01%</div>
+            <div class="ba-item bad">[no methodology link]</div>
+            <div class="ba-item good">~10% · target rate, refreshed daily · How we calculate this →</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<!-- HEURISTIC 7                                                   -->
+<!-- ============================================================ -->
+<section class="heuristic" id="h7">
+  <div class="container">
+    <div class="heuristic-header reveal">
+      <div class="heuristic-num">07</div>
+      <div>
+        <div class="heuristic-eyebrow">Nielsen Heuristic 07</div>
+        <h2 class="heuristic-title">Flexibility & efficiency</h2>
+        <p style="color: var(--ink-dim); max-width: 520px;">Allow tailoring frequent actions. Provide accelerators for experts while remaining approachable for novices.</p>
+      </div>
+      <div class="heuristic-meta">
+        <strong style="color: var(--minor);">Severity 2 · Minor</strong><br>
+        Duplicate CTA paths
+      </div>
+    </div>
+
+    <div class="heuristic-body">
+      <div class="img-frame reveal">
+        <div class="crop">
+          <img src="dashboard.png" alt="Two competing Deposit CTAs" />
+          <div class="annotation annotation-box warn" style="top: 2%; right: 5%; width: 8%; height: 5%;"></div>
+          <div class="annotation annotation-tag warn" style="top: 7%; right: 5%;">"Deposit" — small, far</div>
+          <div class="annotation annotation-box warn" style="top: 38%; left: 4%; width: 12%; height: 5%;"></div>
+          <div class="annotation annotation-tag warn" style="top: 43%; left: 4%;">"Start earning" — large, prominent</div>
+        </div>
+        <p class="img-caption">Two CTAs leading to (presumably) the same destination, with opposite Fitts's Law profiles.</p>
+      </div>
+
+      <div class="analysis reveal">
+        <h3>Two paths to the same action, neither labeled as primary</h3>
+        <p>The "Deposit" button in the top right and the "Start earning" CTA in the USD card appear to do the same thing. In the empty state this creates ambiguity rather than flexibility.</p>
+
+        <div class="framework-chips">
+          <span class="chip yablonski">Yablonski · Fitts's Law</span>
+          <span class="chip yablonski">Yablonski · Von Restorff</span>
+        </div>
+
+        <div class="finding minor">
+          <div class="finding-header">
+            <span class="finding-id">H7-001</span>
+            <span class="finding-sev">Severity 1 · Win</span>
+          </div>
+          <div class="finding-title">Editable simulator is a real accelerator for the expert user</div>
+          <div class="finding-body">P1 doesn't want to see what 1000 USD earns; they want to plug in their actual rollover amount. The simulator allows that. Assuming the input is discoverable (see H3-001), this is a real efficiency win.</div>
+        </div>
+
+        <div class="finding minor">
+          <div class="finding-header">
+            <span class="finding-id">H7-002</span>
+            <span class="finding-sev">Severity 2</span>
+          </div>
+          <div class="finding-title">Two Deposit paths, no single primary</div>
+          <div class="finding-body">In the empty state, only one of these should be primary. Fitts's Law favors the larger, lower-distance target — but the top-right "Deposit" button is smaller and farther from the natural reading center. If both lead to the same flow, consolidate or differentiate.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<!-- HEURISTIC 8                                                   -->
+<!-- ============================================================ -->
+<section class="heuristic" id="h8">
+  <div class="container">
+    <div class="heuristic-header reveal">
+      <div class="heuristic-num">08</div>
+      <div>
+        <div class="heuristic-eyebrow">Nielsen Heuristic 08</div>
+        <h2 class="heuristic-title">Aesthetic & minimalist design</h2>
+        <p style="color: var(--ink-dim); max-width: 520px;">Every extra unit of information competes with the relevant units and diminishes their visibility.</p>
+      </div>
+      <div class="heuristic-meta">
+        <strong style="color: var(--warning);">Severity 3 · Major</strong><br>
+        Hierarchy diluted by competing emphasis
+      </div>
+    </div>
+
+    <div class="heuristic-body">
+      <div class="img-frame reveal">
+        <div class="crop">
+          <img src="dashboard.png" alt="Seven simultaneous visual emphasis points" />
+          <div class="annotation annotation-box warn" style="top: 2%; right: 13%; width: 9%; height: 5%;"></div>
+          <div class="annotation annotation-box warn" style="top: 6%; left: 0%; width: 100%; height: 5%;"></div>
+          <div class="annotation annotation-box warn" style="top: 38%; left: 4%; width: 12%; height: 5%;"></div>
+          <div class="annotation annotation-box warn" style="top: 63%; left: 4%; width: 12%; height: 5%;"></div>
+          <div class="annotation annotation-box warn" style="top: 89%; right: 4%; width: 18%; height: 4%;"></div>
+          <div class="annotation annotation-box warn" style="top: 19%; left: 16%; width: 8%; height: 3%;"></div>
+          <div class="annotation annotation-box warn" style="top: 19%; left: 65%; width: 14%; height: 3.5%;"></div>
+          <div class="annotation annotation-tag warn" style="top: 49%; left: 25%;">7 simultaneous emphasis points → no primary</div>
+        </div>
+        <p class="img-caption">When everything draws the eye, nothing does. Von Restorff's effect requires restraint — the isolated element is the one remembered.</p>
+      </div>
+
+      <div class="analysis reveal">
+        <h3>The bones are good; the emphasis is everywhere</h3>
+        <p>Type hierarchy, dark-mode contrast, generous negative space — the visual fundamentals are solid. The problem is how many things shout at once.</p>
+
+        <div class="framework-chips">
+          <span class="chip yablonski">Yablonski · Von Restorff</span>
+          <span class="chip yablonski">Yablonski · Hick's Law</span>
+          <span class="chip yablonski">Yablonski · Miller's Law</span>
+        </div>
+
+        <div class="finding good">
+          <div class="finding-header">
+            <span class="finding-id">H8-001</span>
+            <span class="finding-sev">Wins · Severity 1</span>
+          </div>
+          <div class="finding-title">Solid visual fundamentals</div>
+          <div class="finding-body">Dark theme handled competently. Typography hierarchy reads cleanly at multiple scales. Negative space is generous, not sparse. The lime accent is genuinely distinctive — when used sparingly, it works.</div>
+        </div>
+
+        <div class="finding warn">
+          <div class="finding-header">
+            <span class="finding-id">H8-002</span>
+            <span class="finding-sev">Severity 3</span>
+          </div>
+          <div class="finding-title">Seven competing emphasis cues, no clear primary</div>
+          <div class="finding-body">In one viewport: the top-right Deposit button (gradient), the full-width yellow banner, two "Start earning" buttons (lime), the "Enter to 10x" gradient, two rate badges (green pills), and two big gain figures (gradient). Von Restorff requires <strong>one</strong> element to stand out — defining everything as primary defines nothing as primary.</div>
+          <div class="finding-body" style="margin-top:12px;">Hick's Law: more visual choices = slower decision. Miller's Law: more elements competing for working memory = worse comprehension.</div>
+        </div>
+
+        <div class="finding warn">
+          <div class="finding-header">
+            <span class="finding-id">H8-003</span>
+            <span class="finding-sev">Severity 3</span>
+          </div>
+          <div class="finding-title">10-year forecast chart is decorative weight that distracts from the decision at hand</div>
+          <div class="finding-body">For an empty-state dashboard, P1's actual question is "what is this product, how do I trust it, and how do I get my money out?" — not "what would my balance be in 2036?" The forecast competes with that question.</div>
+        </div>
+
+        <div class="recommendation">
+          <div class="rec-label">Recommendation · H8</div>
+          <p>Define one primary CTA per state. Demote everything else by at least one visual rung. Move the 10-year forecast behind a disclosure or shrink it dramatically.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<!-- HEURISTIC 9                                                   -->
+<!-- ============================================================ -->
+<section class="heuristic" id="h9">
+  <div class="container">
+    <div class="heuristic-header reveal">
+      <div class="heuristic-num">09</div>
+      <div>
+        <div class="heuristic-eyebrow">Nielsen Heuristic 09</div>
+        <h2 class="heuristic-title">Help users recognize, diagnose & recover from errors</h2>
+        <p style="color: var(--ink-dim); max-width: 520px;">Express errors in plain language, indicate the problem precisely, and constructively suggest a solution.</p>
+      </div>
+      <div class="heuristic-meta">
+        <strong style="color: var(--warning);">Severity 3 · Major</strong><br>
+        Banner fails all three tests
+      </div>
+    </div>
+
+    <div class="heuristic-body">
+      <div class="img-frame reveal">
+        <div class="crop">
+          <img src="dashboard.png" alt="The yellow Action needed banner up close" />
+          <div class="annotation annotation-box" style="top: 6%; left: 0%; width: 100%; height: 5%;"></div>
+          <div class="annotation annotation-tag" style="top: 11.5%; left: 4%;">No what · no why · no clear how</div>
+        </div>
+        <p class="img-caption">The most prominent message on the screen is the one with the least information density.</p>
+      </div>
+
+      <div class="analysis reveal">
+        <h3>The error message is the most visible element on the page — and it fails all three of Nielsen's tests</h3>
+        <p>A good error/notice message explains <strong>what</strong> happened, <strong>why</strong>, and <strong>how to fix it</strong>. This banner does none of those clearly.</p>
+
+        <div class="framework-chips">
+          <span class="chip norman">Norman · Feedback</span>
+          <span class="chip norman">Norman · Conceptual model</span>
+          <span class="chip yablonski">Yablonski · Proximity</span>
+        </div>
+
+        <div class="finding warn">
+          <div class="finding-header">
+            <span class="finding-id">H9-001</span>
+            <span class="finding-sev">Severity 3</span>
+          </div>
+          <div class="finding-title">"Action needed to keep earning. Upgrade now"</div>
+          <div class="finding-body"><strong>What</strong> action? Not stated. <strong>Why</strong> is it needed? Not stated. The <strong>how</strong> is "Upgrade now" — but "Upgrade" is ambiguous (plan? KYC? wallet?). And the predicate "keep earning" is factually wrong for a user at $0.00.</div>
+          <div class="finding-body" style="margin-top:12px;">Yablonski's Proximity principle would also place the message <em>near</em> the offending element — not as a global banner detached from any specific input the user could correct.</div>
+        </div>
+
+        <div class="data-callout">
+          <h4>Mixpanel: failure events that the banner could be referencing</h4>
+          <div class="data-row"><span class="k">KYC Resume Failed (30d)</span><span class="v">10 events</span></div>
+          <div class="data-row"><span class="k">Auth Callback Failed (30d)</span><span class="v">13 events</span></div>
+          <div class="data-row"><span class="k">Login Email Submit Failed (30d)</span><span class="v">28 events</span></div>
+          <div class="data-insight">The team already knows these failures happen at scale. A state-specific banner — "Your verification was paused. Resume KYC →" — would route the right user to the right action and be measurable end-to-end.</div>
+        </div>
+
+        <div class="recommendation">
+          <div class="rec-label">Recommendation · H9</div>
+          <p>Banner content should be state-driven and specific. Each state has its own copy, its own CTA, and its own measurable event.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<!-- HEURISTIC 10                                                  -->
+<!-- ============================================================ -->
+<section class="heuristic" id="h10">
+  <div class="container">
+    <div class="heuristic-header reveal">
+      <div class="heuristic-num">10</div>
+      <div>
+        <div class="heuristic-eyebrow">Nielsen Heuristic 10 · The withdrawal problem</div>
+        <h2 class="heuristic-title">Help & documentation</h2>
+        <p style="color: var(--ink-dim); max-width: 520px;">Help should be easy to find, task-focused, and provide concrete steps.</p>
+      </div>
+      <div class="heuristic-meta">
+        <strong style="color: var(--critical);">Severity 4 · Catastrophe</strong><br>
+        Missing the brief's load-bearing pillar
+      </div>
+    </div>
+
+    <div class="heuristic-body">
+      <div class="img-frame reveal">
+        <div class="crop">
+          <img src="dashboard.png" alt="Searching the dashboard for withdrawal information" />
+          <div class="annotation annotation-tag" style="top: 50%; left: 50%; transform: translate(-50%, -50%); font-size: 14px; padding: 12px 18px;">No mention of "instant free withdrawals" anywhere</div>
+        </div>
+        <p class="img-caption">The brief is explicit: "Withdrawal flow must be visible BEFORE a customer deposits." It isn't.</p>
+      </div>
+
+      <div class="analysis reveal">
+        <h3>The trust pillar the brief calls "load-bearing" is missing</h3>
+        <p>The Peak Money brief is unusually direct about this: <em>"Withdrawal flow must be visible BEFORE a customer deposits — anxiety on this dimension is real, especially for P2."</em> Nothing on this dashboard tells P1 that withdrawals are instant, free, or even possible.</p>
+
+        <div class="framework-chips">
+          <span class="chip norman">Norman · Discoverability</span>
+          <span class="chip yablonski">Yablonski · Serial Position</span>
+          <span class="chip canon">Peak canon · Withdrawal visibility</span>
+        </div>
+
+        <div class="finding">
+          <div class="finding-header">
+            <span class="finding-id">H10-001</span>
+            <span class="finding-sev">Severity 4 · Canon break</span>
+          </div>
+          <div class="finding-title">No visible withdrawal proposition on the primary surface</div>
+          <div class="finding-body">P1's pre-deposit checklist (per the brief): "Will check withdrawal terms before depositing." If they can't find them, they leave. The three load-bearing trust pillars from the brief — <code>~10% target rate</code>, <code>Instant free withdrawals</code>, <code>How it works / methodology</code> — should appear together as a trust strip near the top of the dashboard.</div>
+        </div>
+
+        <div class="finding warn">
+          <div class="finding-header">
+            <span class="finding-id">H10-002</span>
+            <span class="finding-sev">Severity 3</span>
+          </div>
+          <div class="finding-title">No tooltips, no FAQ access, no help affordance</div>
+          <div class="finding-body">For P2 — Burned-Once Skeptic — visible trust artifacts (audits, custody architecture, methodology) are non-optional. None are surfaced. P1 will tolerate this; P2 won't.</div>
+        </div>
+
+        <div class="data-callout">
+          <h4>Mixpanel: withdrawal events exist, withdrawal visibility doesn't</h4>
+          <div class="data-row"><span class="k">Instant Withdrawal funnel</span><span class="v">tracked, but unused</span></div>
+          <div class="data-row"><span class="k">Instant Withdrawal Failed (30d)</span><span class="v">1 event</span></div>
+          <div class="data-row"><span class="k">Standard Withdrawal funnel</span><span class="v">tracked, low volume</span></div>
+          <div class="data-insight">The product can prove the withdrawal claim — the funnels are clean. The dashboard simply doesn't make the claim. The proof is sitting in the data plane while the customer never sees it.</div>
+        </div>
+
+        <div class="recommendation">
+          <div class="rec-label">Recommendation · H10</div>
+          <p>Add a permanent trust strip near the top: three pillars, three icons, three short lines. Withdrawal visibility should be a layout primitive, not a buried tooltip.</p>
+          <div class="before-after">
+            <div class="ba-item bad">[nothing about withdrawals on the page]</div>
+            <div class="ba-item good">~10% target rate · Instant free withdrawals · Backed by [custody fact] · How it works →</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<!-- PRIORITIZATION MATRIX                                         -->
+<!-- ============================================================ -->
+<section class="priority-section">
+  <div class="container">
+    <div class="eyebrow reveal">What to fix first</div>
+    <h2 class="reveal">Prioritization.</h2>
+    <p class="lead reveal">Following Nielsen's impact-vs-effort prioritization matrix. The Fix Now quadrant is where the conversion math is hiding.</p>
+
+    <div class="matrix reveal">
+      <div class="corner"></div>
+      <div class="h-label">Low effort</div>
+      <div class="h-label">High effort</div>
+
+      <div class="v-label">High impact</div>
+      <div class="cell fix-now">
+        <h4>Fix now</h4>
+        <ul>
+          <li><span class="pid">H6-002</span>Replace Aave with Wealthfront / Marcus benchmark</li>
+          <li><span class="pid">H2-001</span>Rename "Your Investments" → "Your money"</li>
+          <li><span class="pid">H6-003</span>Add "How we calculate this" link beside 10%</li>
+          <li><span class="pid">H10-001</span>Add a withdrawal-visibility trust strip</li>
+          <li><span class="pid">H1-002</span>Replace generic banner with state-specific copy</li>
+          <li><span class="pid">H2-004</span>Reframe PLA copy as sweepstakes ("your shot at 10x")</li>
+        </ul>
+      </div>
+      <div class="cell">
+        <h4>Plan for next sprint</h4>
+        <ul>
+          <li><span class="pid">H4-001</span>Full audit and consolidation of frame consistency (Portfolio/Investments/Token/Yield/Lottery)</li>
+          <li><span class="pid">H2-002</span>Decide FLOW Token's place: demote to secondary or remove from consumer dashboard</li>
+          <li><span class="pid">H5-002</span>Add disclaimer system around projections</li>
+          <li><span class="pid">H8-002</span>Rebalance visual emphasis hierarchy</li>
+        </ul>
+      </div>
+
+      <div class="v-label">Low impact</div>
+      <div class="cell">
+        <h4>Quick wins if time allows</h4>
+        <ul>
+          <li><span class="pid">H3-001</span>Style simulator inputs as obvious fields</li>
+          <li><span class="pid">H7-002</span>Consolidate the two "Deposit" CTAs in empty state</li>
+          <li><span class="pid">H4-002</span>Unify icon family</li>
+        </ul>
+      </div>
+      <div class="cell">
+        <h4>Discard or postpone</h4>
+        <ul>
+          <li>—</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<!-- FINAL VERDICT                                                 -->
+<!-- ============================================================ -->
+<section class="final-verdict">
+  <div class="container">
+    <div class="eyebrow reveal">The bottom line</div>
+    <h2 class="display reveal">P1 is going <em>back to their HYSA</em>.</h2>
+
+    <div class="final-verdict-grid">
+      <div class="reveal">
+        <div class="answer-block">
+          <p class="key-question">Is the dashboard well-designed?</p>
+          <p>For the persona it's targeting — yes and no. The visual craft is competent: type, space, dark-mode contrast, and the lime accent all read as a serious product. The hierarchy logic is reasonable. The simulator and the comparative chart are good instincts.</p>
+          <p>But the verbal craft is misaligned with the product's own positioning. The dashboard speaks in five vocabularies and chooses the wrong shelf to anchor on (Aave instead of Wealthfront). It hides the trust pillar (withdrawals) that the brief explicitly names as load-bearing for the ICP.</p>
+        </div>
+
+        <div class="answer-block">
+          <p class="key-question">Is it easy for P1 to understand?</p>
+          <p>Element by element, yes. Frame-wise, no. P1 lands on this page and asks <em>"what am I looking at?"</em> — and the answer the page gives is contradictory. That ambiguity is the silent conversion tax. The Mixpanel funnel confirms: <strong>99.7% of viewers never open the deposit modal</strong>.</p>
+        </div>
+
+        <div class="answer-block">
+          <p class="key-question">Does it deliver the Peak Money value propositions?</p>
+          <p>The 10% rate appears, but compromised by the FLOW Token comparison and the Aave benchmark. The PLA appears, but framed as a return promise rather than a sweepstake. <strong>Instant free withdrawals do not appear at all.</strong> The fintech frame is broken by "Investments", "Token", "Aave" and an icon family that mixes Peak's mark with a Flow blockchain logo.</p>
+          <p>Three of four value propositions are either absent or undermined. The product the brief describes is not the product this dashboard sells.</p>
+        </div>
+
+        <div class="answer-block">
+          <p class="key-question">What's the recommended sequence?</p>
+          <p><strong>Week one:</strong> the six items in the Fix Now quadrant — all low-effort, all high-impact, all defensible against the brief. These alone should move Lever B materially.</p>
+          <p><strong>Week two and beyond:</strong> the framing audit and the FLOW Token disposition. These are conversations, not just edits.</p>
+        </div>
+      </div>
+
+      <div class="kpi-impact reveal">
+        <div class="label">KPI lens · Last 90 days</div>
+        <div class="big-num">0.04%</div>
+        <div class="desc">Of users who viewed /invest, 0.04% reached a strategy. The dashboard sits squarely at the top of the leakiest part of the funnel.</div>
+
+        <div class="funnel">
+          <div class="funnel-step"><span>1 · Viewed /invest</span><span class="num">20,374</span></div>
+          <div class="funnel-step"><span>2 · Deposit modal opened</span><span class="num">67</span></div>
+          <div class="funnel-step"><span>3 · Deposit selector viewed</span><span class="num">49</span></div>
+          <div class="funnel-step"><span>4 · Strategy entered</span><span class="num">9</span></div>
+        </div>
+
+        <div style="margin-top: 24px; padding-top: 24px; border-top: 1px solid var(--rule); font-size: 13px; color: var(--ink-dim); line-height: 1.65;">
+          <p><strong style="color:var(--ink);">Translation to the three KPIs in the brief:</strong></p>
+          <p style="margin-top: 10px;">— <strong>Deposit Conversion (KPI #3):</strong> directly impacted. The fix-now items target the top of this funnel.</p>
+          <p style="margin-top: 6px;">— <strong>Signup Friction (KPI #2):</strong> partially impacted via the KYC banner clarification.</p>
+          <p style="margin-top: 6px;">— <strong>Expression of Interest (KPI #1):</strong> upstream of this surface.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<!-- FOOTER                                                        -->
+<!-- ============================================================ -->
+<footer>
+  <div class="container">
+    <span>PEAK MONEY · DASHBOARD UX FORENSICS · MAY 2026</span>
+    <span>Nielsen × Norman × Yablonski × Mixpanel · 90-day window</span>
+    <span style="color: var(--accent);">— END OF REPORT —</span>
+  </div>
+</footer>
+
+<script>
+  // Reveal on scroll
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        entry.target.classList.add('in');
+        observer.unobserve(entry.target);
+      }
+    });
+  }, { threshold: 0.08, rootMargin: '0px 0px -8% 0px' });
+
+  document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+</script>
+
+</body>
+</html>
